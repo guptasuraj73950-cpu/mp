@@ -1,0 +1,6 @@
+{
+  "name": "Assignment Connect",
+  "description": "Academic support platform connecting students with verified subject specialists for structured assignment guidance, file collaboration, and real-time order tracking.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
