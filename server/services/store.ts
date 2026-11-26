@@ -1,4 +1,5 @@
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import mongoose from 'mongoose';
 import {
@@ -40,10 +41,13 @@ interface StoreData {
   contactInquiries: ContactInquiryRecord[];
 }
 
-const DATA_DIR = path.resolve(process.cwd(), 'data');
+const DATA_DIR = process.env.VERCEL
+  ? path.join(os.tmpdir(), 'assignment-connect-data')
+  : path.resolve(process.cwd(), 'data');
 const STORE_FILE = path.join(DATA_DIR, 'assignment-connect-store.json');
 
 let useMongo = false;
+let initPromise: Promise<{ mode: 'mongodb' | 'local-store' }> | null = null;
 let memoryState: StoreData = {
   users: [],
   studentProfiles: [],
@@ -359,23 +363,29 @@ async function seedInitialCatalogIfEmpty() {
 }
 
 export async function initDatabase(): Promise<{ mode: 'mongodb' | 'local-store' }> {
-  const uri = (process.env.MONGODB_URI || '').trim();
-  if (uri) {
-    try {
-      await mongoose.connect(uri, { serverSelectionTimeoutMS: 5000 });
-      useMongo = true;
-      await seedInitialCatalogIfEmpty();
-      console.log('[DB] Connected to MongoDB via Mongoose.');
-      return { mode: 'mongodb' };
-    } catch (err) {
-      console.warn('[DB] MongoDB connection failed, falling back to local document store:', (err as Error).message);
+  if (initPromise) return initPromise;
+  initPromise = (async () => {
+    const uri = (process.env.MONGODB_URI || '').trim();
+    if (uri) {
+      try {
+        if (mongoose.connection.readyState !== 1) {
+          await mongoose.connect(uri, { serverSelectionTimeoutMS: 5000 });
+        }
+        useMongo = true;
+        await seedInitialCatalogIfEmpty();
+        console.log('[DB] Connected to MongoDB via Mongoose.');
+        return { mode: 'mongodb' as const };
+      } catch (err) {
+        console.warn('[DB] MongoDB connection failed, falling back to local document store:', (err as Error).message);
+      }
     }
-  }
-  useMongo = false;
-  loadLocalStore();
-  await seedInitialCatalogIfEmpty();
-  console.log('[DB] Running with persistent local document store (./data/assignment-connect-store.json).');
-  return { mode: 'local-store' };
+    useMongo = false;
+    loadLocalStore();
+    await seedInitialCatalogIfEmpty();
+    console.log('[DB] Running with persistent local document store.');
+    return { mode: 'local-store' as const };
+  })();
+  return initPromise;
 }
 
 export function isMongoConnected(): boolean {

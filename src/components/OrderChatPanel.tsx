@@ -45,7 +45,20 @@ export function OrderChatPanel({
   }, [orderId]);
 
   useEffect(() => {
-    if (!socket || !orderId) return;
+    if (!orderId) return;
+
+    const timer = window.setInterval(() => {
+      if (socket?.connected) return;
+      apiFetch<{ messages: MessageItem[] }>(`/api/messages/${orderId}`)
+        .then((res) => {
+          setMessages(res.messages || []);
+        })
+        .catch(() => {});
+    }, 4000);
+
+    if (!socket) {
+      return () => window.clearInterval(timer);
+    }
 
     socket.emit('order:join', orderId);
 
@@ -74,6 +87,7 @@ export function OrderChatPanel({
     socket.on('chat:typing', handleTyping);
 
     return () => {
+      window.clearInterval(timer);
       socket.emit('order:leave', orderId);
       socket.off('chat:message', handleIncoming);
       socket.off('chat:typing', handleTyping);

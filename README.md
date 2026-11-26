@@ -55,6 +55,13 @@
 
 ---
 
+## Deploying to Vercel or Node Hosts
+
+- **Vercel:** This repository includes `vercel.json` (SPA fallback + `/api/*` rewrites) and `api/index.ts` (Express serverless entry point). In your Vercel Project Settings → Environment Variables, set `MONGODB_URI`, `JWT_SECRET`, and optionally `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, and `ADMIN_BOOTSTRAP_PASSCODE`. (Because Vercel Functions are stateless, persistent MongoDB + Cloudinary are strongly recommended in production; chat falls back to automatic HTTP polling when WebSockets are unavailable.)
+- **Node Hosts (Render, Railway, Cloud Run, VPS):** Run `npm run build && npm start` to run the full Express + Socket.IO server with real-time WebSockets.
+
+---
+
 ## Order Status Lifecycle
 
 1. `Pending`

@@ -85,6 +85,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       path: '/socket.io',
       auth: { token },
       withCredentials: true,
+      reconnectionAttempts: 3,
     });
 
     s.on('notification:new', (notif: NotificationItem) => {
